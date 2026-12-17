@@ -1,17 +1,11 @@
-mod config;
-mod css;
-mod formatter;
-mod html;
-mod utils;
+mod cli;
 
 use anyhow::Context;
 use clap::{ColorChoice as ColorWhen, Parser, ValueEnum};
-use codespan_reporting::term::termcolor::{
+use yew_fmt::termcolor::{
     BufferWriter, Color, ColorChoice, ColorSpec, StandardStream, WriteColor,
 };
-use config::Config;
 use diffy::{create_patch, Line};
-use formatter::Formatter;
 use std::{
     collections::HashMap,
     fs::write,
@@ -20,7 +14,8 @@ use std::{
     process::{Command, ExitCode, Stdio},
     str::from_utf8,
 };
-use utils::{read_into, write_with_backup, KVPairs, Result};
+use cli::{read_into, write_with_backup, KVPairs, Result};
+use yew_fmt::{Config, Formatter};
 
 fn parse_rustfmt_output(src: &str) -> Result<HashMap<&str, &str>> {
     fn path_like(src: &str) -> bool {

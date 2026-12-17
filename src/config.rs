@@ -6,14 +6,16 @@ use std::{
     collections::HashMap, env::current_dir, fs::read_to_string, io, num::ParseIntError, path::Path,
 };
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct Config {
     pub hard_tabs: bool,
     pub tab_spaces: usize,
     pub yew: YewConfig,
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct YewConfig {
     pub html_width: usize,
     pub use_small_heuristics: UseSmallHeuristics,
@@ -23,6 +25,26 @@ pub struct YewConfig {
     pub format_css: bool,
     pub html_flavor: HtmlFlavor,
     pub unknown: HashMap<String, IgnoredAny>,
+}
+
+impl Default for Config {
+    /// The same defaults `yew-fmt` uses when no `rustfmt.toml` is found.
+    fn default() -> Self {
+        Self {
+            hard_tabs: false,
+            tab_spaces: 4,
+            yew: YewConfig {
+                html_width: 100,
+                use_small_heuristics: UseSmallHeuristics::Default,
+                unwrap_literal_prop_values: true,
+                use_prop_init_shorthand: false,
+                self_close_elements: true,
+                format_css: true,
+                html_flavor: HtmlFlavor::Base,
+                unknown: HashMap::new(),
+            },
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -51,7 +73,7 @@ struct RawConfigYew {
     unknown: HashMap<String, IgnoredAny>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub enum UseSmallHeuristics {
     Off,
     Default,
@@ -154,29 +176,30 @@ impl Config {
             });
         }
 
+        let d = Self::default();
         Ok(Self {
             hard_tabs: raw.hard_tabs
-                .unwrap_or(false),
+                .unwrap_or(d.hard_tabs),
             tab_spaces: raw.tab_spaces
-                .unwrap_or(4),
+                .unwrap_or(d.tab_spaces),
             yew: YewConfig {
                 html_width: raw.yew.html_width
                     .or(raw.max_width)
-                    .unwrap_or(100),
+                    .unwrap_or(d.yew.html_width),
                 use_small_heuristics: raw.yew.use_small_heuristics
                     .or(raw.use_small_heuristics)
-                    .unwrap_or(UseSmallHeuristics::Default),
+                    .unwrap_or(d.yew.use_small_heuristics),
                 unwrap_literal_prop_values: raw.yew.unwrap_literal_prop_values
-                    .unwrap_or(true),
+                    .unwrap_or(d.yew.unwrap_literal_prop_values),
                 use_prop_init_shorthand: raw.yew.use_prop_init_shorthand
                     .or(raw.use_field_init_shorthand)
-                    .unwrap_or(false),
+                    .unwrap_or(d.yew.use_prop_init_shorthand),
                 self_close_elements: raw.yew.self_close_elements
-                    .unwrap_or(true),
+                    .unwrap_or(d.yew.self_close_elements),
                 format_css: raw.yew.format_css
-                    .unwrap_or(true),
+                    .unwrap_or(d.yew.format_css),
                 html_flavor: raw.yew.html_flavor
-                    .unwrap_or(HtmlFlavor::Base),
+                    .unwrap_or(d.yew.html_flavor),
                 unknown: raw.yew.unknown,
             },
         })
