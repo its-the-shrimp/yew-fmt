@@ -37,6 +37,22 @@ a `rust-analyzer.toml` file at the root of your project and include:
 overrideCommand = ["yew-fmt"]
 ```
 
+## Use `yew-fmt` as a library
+The formatter can also be embedded in other tools. Add it without the command-line tool's
+dependencies:
+```toml
+[dependencies]
+yew-fmt = { version = "0.6", default-features = false }
+```
+and format the contents of a Rust source file:
+```rust
+let config = yew_fmt::Config::default(); // or `Config::fetch(..)` to read `rustfmt.toml`
+let formatted = yew_fmt::format_file_source(&source, &config)?;
+```
+Like `yew-fmt` itself, the library only rewrites `html!` and `html_nested!` macros;
+run `rustfmt` on the code first to format the rest of it.
+To format many files, reuse a single `yew_fmt::Formatter`.
+
 ## Configure `yew-fmt`
 In the fashion of being a drop-in replacement, it inherits methods of configuration
 from `rustfmt`, which is explained [here](https://rust-lang.github.io/rustfmt/),

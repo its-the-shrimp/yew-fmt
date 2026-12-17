@@ -26,7 +26,7 @@ pub trait HtmlFlavorSpec {
     fn element_children_spacing(ctx: &FmtCtx, children: &[Self::Tree]) -> Option<Spacing>;
 }
 
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub enum HtmlFlavor {
     Base,
     Ext,

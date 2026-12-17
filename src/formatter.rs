@@ -7,7 +7,7 @@ use bumpalo::Bump;
 use codespan_reporting::diagnostic::{Diagnostic, Label};
 use codespan_reporting::files::SimpleFile;
 use codespan_reporting::term;
-use codespan_reporting::term::termcolor::WriteColor;
+use codespan_reporting::term::termcolor::{NoColor, WriteColor};
 use proc_macro2::LineColumn;
 use std::mem::{replace, take};
 use std::ops::BitOr;
@@ -969,4 +969,62 @@ impl<'fmt> FormatResult<'fmt, '_> {
         )?;
         Ok(None)
     }
+
+    /// The formatted code, or `None` if the input contained a syntax error in an HTML macro.
+    pub fn output(&self) -> Option<&'fmt str> {
+        self.output.as_ref().ok().copied()
+    }
+
+    /// Converts this into a plain `Result`, rendering a syntax error (if any) as uncolored text.
+    pub fn into_result(self) -> Result<&'fmt str, SyntaxError> {
+        let diagnostic = match self.output {
+            Ok(out) => return Ok(out),
+            Err(x) => x,
+        };
+        let mut rendered = NoColor::new(StdVec::new());
+        // writing into a `Vec` can only fail if the diagnostic refers to an invalid location,
+        // in which case the rendered form is left out and only the message is kept
+        let rendered = term::emit(
+            &mut rendered,
+            &term::Config::default(),
+            &SimpleFile::new(self.filename, self.source),
+            &diagnostic,
+        )
+        .ok()
+        .and_then(|()| String::from_utf8(rendered.into_inner()).ok())
+        .unwrap_or_else(|| diagnostic.message.clone());
+        Err(SyntaxError { message: diagnostic.message, rendered })
+    }
 }
+
+/// A syntax error found in an HTML macro.
+#[derive(Debug, Clone)]
+pub struct SyntaxError {
+    message: String,
+    rendered: String,
+}
+
+impl SyntaxError {
+    pub(crate) fn from_syn(err: &syn::Error) -> Self {
+        let LineColumn { line, column } = err.span().start();
+        Self { message: err.to_string(), rendered: format!("{err} at {line}:{}", column + 1) }
+    }
+
+    /// The short description of the error.
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// The full report, with the file name and the offending source code annotated.
+    pub fn rendered(&self) -> &str {
+        &self.rendered
+    }
+}
+
+impl std::fmt::Display for SyntaxError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.rendered)
+    }
+}
+
+impl std::error::Error for SyntaxError {}
